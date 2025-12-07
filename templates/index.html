@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Simple Chat + File Validation</title>
+<style>
+body{font-family:Inter,system-ui,Arial;margin:0;background:#f3f4f6}
+.app{max-width:720px;margin:32px auto;padding:20px;background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,0.06)}
+.messages{height:320px;overflow:auto;padding:12px;border:1px solid #e6e9ee;border-radius:8px;background:#fbfdff}
+.msg{margin-bottom:10px}
+.msg .who{font-weight:600;margin-bottom:4px}
+.form{display:flex;gap:8px;margin-top:12px}
+input[type=text]{flex:1;padding:10px;border-radius:8px;border:1px solid #d6dbe6}
+button{padding:10px 14px;border-radius:8px;border:none;background:#2563eb;color:#fff;cursor:pointer}
+.small{font-size:13px;color:#6b7280}
+</style>
+</head>
+<body>
+<div class="app">
+<h2>Chat & Excel Header Validator</h2>
+<div class="messages" id="messages"></div>
+
+
+<div style="margin-top:10px" class="small">Type text and press Send — or attach an Excel file (.xls/.xlsx) and press Send.</div>
+
+
+<div class="form">
+<input id="textInput" type="text" placeholder="Type a message..." />
+<input id="fileInput" type="file" accept=".xls,.xlsx" />
+<button id="sendBtn">Send</button>
+</div>
+</div>
+<script>
+const messagesEl = document.getElementById('messages');
+const textInput = document.getElementById('textInput');
+const fileInput = document.getElementById('fileInput');
+const sendBtn = document.getElementById('sendBtn');
+
+
+function addMessage(who, text){
+const d = document.createElement('div'); d.className='msg';
+d.innerHTML = `<div class="who">${who}</div><div>${text}</div>`;
+messagesEl.appendChild(d);
+messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+
+sendBtn.addEventListener('click', async ()=>{
+const text = textInput.value.trim();
+const file = fileInput.files[0];
+
+
+if(!text && !file){ alert('Please type a message or attach an Excel file.'); return }
+
+
+addMessage('You', file ? `Sent file: ${file.name}` : text);
+
+
+const fd = new FormData();
+if(text) fd.append('question', text);
+if(file) fd.append('file', file);
+
+
+try{
+const res = await fetch('/ask', { method:'POST', body: fd });
+const j = await res.json();
+if(res.ok){
+addMessage('Server', JSON.stringify(j));
+} else {
+addMessage('Server (error)', JSON.stringify(j));
+}
+}catch(err){
+addMessage('System', 'Network error: '+err.message);
+}
+
+
+// clear inputs
+textInput.value = '';
+fileInput.value = '';
+});
+
+
+// allow Enter to send when focusing text input
+textInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') sendBtn.click() });
+</script>
+</body>
+</html>
